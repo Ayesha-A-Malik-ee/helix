@@ -1,0 +1,1181 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Helix Telemetry Dashboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11140f;
+      --panel: #1a1f18;
+      --panel-2: #20271d;
+      --ink: #eef3e8;
+      --muted: #aab5a2;
+      --line: #34402e;
+      --line-strong: #526246;
+      --green: #70db78;
+      --amber: #efc24f;
+      --cyan: #59c7d8;
+      --red: #e46e55;
+      --violet: #b49af4;
+      --shadow: rgba(0, 0, 0, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background:
+        linear-gradient(180deg, rgba(112, 219, 120, 0.08), transparent 280px),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      letter-spacing: 0;
+    }
+
+    button,
+    input {
+      font: inherit;
+    }
+
+    .shell {
+      width: min(1280px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 18px 0 28px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 500;
+    }
+
+    .status {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 36px;
+      padding: 6px 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: 0 8px 24px var(--shadow);
+    }
+
+    .control span {
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    input[type="file"] {
+      max-width: 220px;
+      color: var(--muted);
+    }
+
+    input[type="number"] {
+      width: 72px;
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+      padding: 4px 6px;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    input[type="range"] {
+      width: min(420px, 100%);
+      accent-color: var(--green);
+    }
+
+    .btn {
+      min-height: 36px;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      padding: 7px 12px;
+      background: var(--panel-2);
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 8px 24px var(--shadow);
+    }
+
+    .btn:hover {
+      border-color: var(--green);
+    }
+
+    .btn.primary {
+      background: var(--green);
+      border-color: var(--green);
+      color: #0c160c;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(120px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .stat,
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 12px 36px var(--shadow);
+    }
+
+    .stat {
+      min-height: 82px;
+      padding: 12px;
+    }
+
+    .label {
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+
+    .value {
+      margin-top: 7px;
+      font-size: 24px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .subvalue {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(320px, 0.85fr);
+      gap: 12px;
+    }
+
+    .panel {
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .panel-meta {
+      color: var(--muted);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .map-canvas,
+    .series-canvas {
+      display: block;
+      width: 100%;
+      background:
+        linear-gradient(rgba(112, 219, 120, 0.04), rgba(112, 219, 120, 0.01)),
+        var(--bg);
+    }
+
+    .map-canvas {
+      height: 480px;
+    }
+
+    .series-canvas {
+      height: 400px;
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 12px;
+    }
+
+    .attitude {
+      position: relative;
+      height: 260px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .horizon {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 150%;
+      height: 150%;
+      transform-origin: 50% 50%;
+      background:
+        linear-gradient(180deg, rgba(89, 199, 216, 0.34) 0 49.5%, var(--ink) 49.5% 50.5%, rgba(150, 116, 69, 0.38) 50.5% 100%);
+    }
+
+    .reticle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 158px;
+      height: 58px;
+      transform: translate(-50%, -50%);
+      border-top: 2px solid var(--green);
+      border-bottom: 2px solid transparent;
+    }
+
+    .reticle::before,
+    .reticle::after {
+      content: "";
+      position: absolute;
+      top: -2px;
+      width: 46px;
+      border-top: 2px solid var(--green);
+    }
+
+    .reticle::before {
+      left: -54px;
+    }
+
+    .reticle::after {
+      right: -54px;
+    }
+
+    .boresight {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      transform: translate(-50%, -50%);
+      border: 2px solid var(--green);
+      border-radius: 50%;
+      background: var(--bg);
+    }
+
+    .readouts {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      padding: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .readout {
+      min-width: 0;
+    }
+
+    .readout strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 18px;
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .sensor-list {
+      display: grid;
+      gap: 11px;
+      padding: 13px 12px 15px;
+    }
+
+    .sensor-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 54px;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .meter {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(238, 243, 232, 0.11);
+      overflow: hidden;
+    }
+
+    .meter > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--green);
+    }
+
+    .sensor-row.is-low .meter > span {
+      background: var(--amber);
+    }
+
+    .sensor-row.is-crit .meter > span {
+      background: var(--red);
+    }
+
+    .sensor-value {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .timeline {
+      margin-top: 12px;
+    }
+
+    .timeline-controls {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .alert {
+      display: none;
+      padding: 9px 12px;
+      border-top: 1px solid var(--line);
+      color: var(--amber);
+      background: rgba(239, 194, 79, 0.08);
+    }
+
+    .alert.is-visible {
+      display: block;
+    }
+
+    @media (max-width: 980px) {
+      .topbar,
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .topbar {
+        display: grid;
+      }
+
+      .controls {
+        justify-content: flex-start;
+      }
+
+      .grid {
+        grid-template-columns: repeat(3, minmax(120px, 1fr));
+      }
+
+      .map-canvas {
+        height: 420px;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shell {
+        width: min(100% - 20px, 1280px);
+      }
+
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .controls,
+      .control,
+      .timeline-controls {
+        width: 100%;
+      }
+
+      .control {
+        justify-content: space-between;
+      }
+
+      input[type="file"],
+      input[type="range"] {
+        width: 100%;
+        max-width: none;
+      }
+
+      .panel-head {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .timeline-controls {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .map-canvas {
+        height: 340px;
+      }
+
+      .series-canvas {
+        height: 440px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div>
+        <h1>Helix Telemetry</h1>
+        <p class="status" id="status" aria-live="polite">Loading telemetry...</p>
+      </div>
+      <div class="controls">
+        <label class="control">
+          <span>JSONL</span>
+          <input id="fileInput" type="file" accept=".jsonl,.txt,application/json">
+        </label>
+        <label class="control">
+          <span>After</span>
+          <input id="thresholdInput" type="number" min="0" step="0.5" value="10">
+          <span>s</span>
+        </label>
+        <button class="btn" id="sampleButton" type="button">Demo</button>
+        <button class="btn primary" id="playButton" type="button">Play</button>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="Current telemetry">
+      <article class="stat">
+        <div class="label">Time</div>
+        <div class="value" id="statTime">--</div>
+        <div class="subvalue" id="statPhase">--</div>
+      </article>
+      <article class="stat">
+        <div class="label">Heading</div>
+        <div class="value" id="statHeading">--</div>
+        <div class="subvalue" id="statAttitude">--</div>
+      </article>
+      <article class="stat">
+        <div class="label">Altitude</div>
+        <div class="value" id="statAltitude">--</div>
+        <div class="subvalue" id="statSpeed">--</div>
+      </article>
+      <article class="stat">
+        <div class="label">Fuel</div>
+        <div class="value" id="statFuel">--</div>
+        <div class="subvalue" id="statEndurance">--</div>
+      </article>
+      <article class="stat">
+        <div class="label">Waypoint</div>
+        <div class="value" id="statWaypoint">--</div>
+        <div class="subvalue" id="statNav">--</div>
+      </article>
+      <article class="stat">
+        <div class="label">Radar</div>
+        <div class="value" id="statRadar">--</div>
+        <div class="subvalue" id="statWind">--</div>
+      </article>
+    </section>
+
+    <section class="layout">
+      <section class="panel" aria-label="Flight path">
+        <div class="panel-head">
+          <h2 class="panel-title">Route Map</h2>
+          <div class="panel-meta" id="mapMeta">--</div>
+        </div>
+        <canvas class="map-canvas" id="mapCanvas"></canvas>
+        <div class="alert" id="mapAlert" role="alert"></div>
+      </section>
+
+      <aside class="side-stack">
+        <section class="panel" aria-label="Attitude">
+          <div class="panel-head">
+            <h2 class="panel-title">Attitude</h2>
+            <div class="panel-meta" id="attitudeMeta">--</div>
+          </div>
+          <div class="attitude">
+            <div class="horizon" id="horizon"></div>
+            <div class="reticle"></div>
+            <div class="boresight"></div>
+          </div>
+          <div class="readouts">
+            <div class="readout">
+              <span class="label">Pitch</span>
+              <strong id="pitchReadout">--</strong>
+            </div>
+            <div class="readout">
+              <span class="label">Roll</span>
+              <strong id="rollReadout">--</strong>
+            </div>
+            <div class="readout">
+              <span class="label">GPS</span>
+              <strong id="gpsReadout">--</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="Sensor confidence">
+          <div class="panel-head">
+            <h2 class="panel-title">Sensor Confidence</h2>
+            <div class="panel-meta" id="sensorMeta">--</div>
+          </div>
+          <div class="sensor-list" id="sensorList"></div>
+        </section>
+      </aside>
+    </section>
+
+    <section class="panel timeline" aria-label="Telemetry timeline">
+      <div class="panel-head">
+        <h2 class="panel-title">Timeline</h2>
+        <div class="timeline-controls">
+          <input id="scrubber" type="range" min="0" max="0" value="0" aria-label="Telemetry sample">
+          <div class="panel-meta" id="timelineMeta">--</div>
+        </div>
+      </div>
+      <canvas class="series-canvas" id="seriesCanvas"></canvas>
+    </section>
+  </main>
+
+  <script>
+    const WAYPOINTS = [
+      { x: 600, y: 1400, label: "A" },
+      { x: 1800, y: 2200, label: "B" },
+      { x: 2600, y: 900, label: "C" },
+      { x: 1400, y: -300, label: "D" }
+    ];
+
+    const AUTO_SOURCES = [
+      "../telemetry.jsonl",
+      "../telemetry_10s.jsonl",
+      "telemetry.jsonl",
+      "telemetry_10s.jsonl"
+    ];
+
+    const state = {
+      rows: [],
+      index: 0,
+      source: "",
+      threshold: 10,
+      timer: null
+    };
+
+    const els = {
+      status: document.getElementById("status"),
+      fileInput: document.getElementById("fileInput"),
+      thresholdInput: document.getElementById("thresholdInput"),
+      sampleButton: document.getElementById("sampleButton"),
+      playButton: document.getElementById("playButton"),
+      scrubber: document.getElementById("scrubber"),
+      mapCanvas: document.getElementById("mapCanvas"),
+      seriesCanvas: document.getElementById("seriesCanvas"),
+      mapMeta: document.getElementById("mapMeta"),
+      timelineMeta: document.getElementById("timelineMeta"),
+      attitudeMeta: document.getElementById("attitudeMeta"),
+      sensorMeta: document.getElementById("sensorMeta"),
+      mapAlert: document.getElementById("mapAlert"),
+      horizon: document.getElementById("horizon"),
+      sensorList: document.getElementById("sensorList"),
+      statTime: document.getElementById("statTime"),
+      statPhase: document.getElementById("statPhase"),
+      statHeading: document.getElementById("statHeading"),
+      statAttitude: document.getElementById("statAttitude"),
+      statAltitude: document.getElementById("statAltitude"),
+      statSpeed: document.getElementById("statSpeed"),
+      statFuel: document.getElementById("statFuel"),
+      statEndurance: document.getElementById("statEndurance"),
+      statWaypoint: document.getElementById("statWaypoint"),
+      statNav: document.getElementById("statNav"),
+      statRadar: document.getElementById("statRadar"),
+      statWind: document.getElementById("statWind"),
+      pitchReadout: document.getElementById("pitchReadout"),
+      rollReadout: document.getElementById("rollReadout"),
+      gpsReadout: document.getElementById("gpsReadout")
+    };
+
+    function css(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmt(value, digits = 1) {
+      if (!Number.isFinite(value)) return "--";
+      return value.toFixed(digits);
+    }
+
+    function clamp(value, min, max) {
+      return Math.max(min, Math.min(max, value));
+    }
+
+    function firstIndexAfterThreshold() {
+      const idx = state.rows.findIndex((row) => row.t >= state.threshold);
+      return idx === -1 ? Math.max(0, state.rows.length - 1) : idx;
+    }
+
+    function parseTelemetryJsonl(text) {
+      return text
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter(Boolean)
+        .map((line, idx) => {
+          try {
+            return JSON.parse(line);
+          } catch (error) {
+            throw new Error(`Line ${idx + 1}: ${error.message}`);
+          }
+        })
+        .filter((row) => row && Number.isFinite(row.t) && row.position)
+        .sort((a, b) => a.t - b.t);
+    }
+
+    function loadRows(rows, source) {
+      if (!rows.length) {
+        throw new Error("No telemetry records found.");
+      }
+      state.rows = rows;
+      state.source = source;
+      state.index = firstIndexAfterThreshold();
+      els.scrubber.max = String(rows.length - 1);
+      els.scrubber.value = String(state.index);
+      els.status.textContent = `${source} loaded, ${rows.length} records`;
+      els.mapAlert.classList.remove("is-visible");
+      updateAll();
+    }
+
+    function loadText(text, source) {
+      try {
+        loadRows(parseTelemetryJsonl(text), source);
+      } catch (error) {
+        stopPlayback();
+        els.status.textContent = "Telemetry parse failed";
+        els.mapAlert.textContent = error.message;
+        els.mapAlert.classList.add("is-visible");
+      }
+    }
+
+    function makeDemoRows() {
+      const rows = [];
+      let x = 0;
+      let y = 0;
+      let heading = 214;
+      let fuel = 0.83;
+      for (let i = 1; i <= 260; i += 1) {
+        const t = i * 0.5;
+        const target = WAYPOINTS[Math.min(3, Math.floor(t / 34))];
+        const dx = target.x - x;
+        const dy = target.y - y;
+        const desired = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+        let diff = ((desired - heading + 540) % 360) - 180;
+        heading = (heading + diff * 0.6 * 0.5 + 360) % 360;
+        const windDir = (260 + 13 * Math.sin(0.09 * t)) % 360;
+        const windSpeed = 18 + 6 * Math.sin(0.25 * t);
+        const drift = windSpeed * Math.cos((windDir - heading) * Math.PI / 180);
+        const groundSpeed = Math.max(0, 178 - drift);
+        const v = groundSpeed / 3.6;
+        x += v * Math.sin(heading * Math.PI / 180) * 0.5;
+        y += v * Math.cos(heading * Math.PI / 180) * 0.5;
+        fuel = Math.max(0, fuel - ((90 + 0.35 * 178) * (0.5 / 3600)) / 400);
+        const distance = Math.hypot(target.x - x, target.y - y);
+        const gpsLost = t > 78 && t < 94;
+        const gps = gpsLost ? 28 + 7 * Math.sin(t) : 97 + 2 * Math.sin(0.21 * t);
+        rows.push({
+          t,
+          heading_deg: heading,
+          pitch_deg: 12 + 6 * Math.sin(0.5 * t),
+          roll_deg: -18 + 10 * Math.sin(0.33 * t),
+          altitude_m: 452 + 40 * Math.sin(0.07 * t),
+          airspeed_kmh: 178,
+          ground_speed_kmh: groundSpeed,
+          fuel_fraction: fuel,
+          endurance_seconds: fuel * 400 / (90 + 0.35 * 178) * 3600,
+          position: { x, y },
+          current_waypoint_label: target.label,
+          distance_to_wp_m: distance,
+          eta_seconds: distance / Math.max(groundSpeed / 3.6, 0.01),
+          cross_track_error_m: Math.abs(0.22 * distance * Math.sin(0.045 * t)),
+          wind_dir_deg: windDir,
+          wind_speed_kmh: windSpeed,
+          sensors: {
+            gps: clamp(gps, 5, 100),
+            ins: gpsLost ? 98 : 94 + 2 * Math.cos(0.15 * t),
+            compass: 98 + 1.2 * Math.sin(0.18 * t),
+            camera: 84 + 7 * Math.sin(0.07 * t),
+            gps_lost: gpsLost
+          },
+          mission_phase: t < 34 ? "ORBIT" : t < 102 ? "RECON AREA" : "RETURN",
+          radar_contact: t > 52 && t < 67 ? {
+            name: "EMITTER C",
+            bearing_deg: 42,
+            level: "HIGH",
+            ttl_seconds: 67 - t
+          } : null
+        });
+      }
+      return rows;
+    }
+
+    function currentRow() {
+      return state.rows[state.index] || null;
+    }
+
+    function rowsAfterThreshold() {
+      return state.rows.filter((row) => row.t >= state.threshold);
+    }
+
+    function summarizeWindow() {
+      const rows = rowsAfterThreshold();
+      if (rows.length < 2) return { closed: 0, fuel: 0, minGps: NaN };
+      const first = rows[0];
+      const last = rows[rows.length - 1];
+      const minGps = Math.min(...rows.map((row) => row.sensors?.gps ?? NaN).filter(Number.isFinite));
+      return {
+        closed: first.distance_to_wp_m - last.distance_to_wp_m,
+        fuel: (first.fuel_fraction - last.fuel_fraction) * 100,
+        minGps
+      };
+    }
+
+    function updateAll() {
+      const row = currentRow();
+      if (!row) {
+        drawEmpty(els.mapCanvas, "No telemetry");
+        drawEmpty(els.seriesCanvas, "No telemetry");
+        return;
+      }
+      els.scrubber.value = String(state.index);
+      updateStats(row);
+      updateAttitude(row);
+      updateSensors(row);
+      drawMap();
+      drawSeries();
+    }
+
+    function updateStats(row) {
+      const summary = summarizeWindow();
+      const radar = row.radar_contact;
+      els.statTime.textContent = `${fmt(row.t, 1)}s`;
+      els.statPhase.textContent = row.mission_phase || "--";
+      els.statHeading.textContent = `${fmt(row.heading_deg, 1)} deg`;
+      els.statAttitude.textContent = `pitch ${fmt(row.pitch_deg, 1)} / roll ${fmt(row.roll_deg, 1)}`;
+      els.statAltitude.textContent = `${fmt(row.altitude_m, 1)}m`;
+      els.statSpeed.textContent = `GS ${fmt(row.ground_speed_kmh, 1)} km/h`;
+      els.statFuel.textContent = `${fmt(row.fuel_fraction * 100, 2)}%`;
+      els.statEndurance.textContent = `${fmt(row.endurance_seconds / 60, 1)} min endurance`;
+      els.statWaypoint.textContent = row.current_waypoint_label || "--";
+      els.statNav.textContent = `${fmt(row.distance_to_wp_m, 1)}m / XTE ${fmt(row.cross_track_error_m, 1)}m`;
+      els.statRadar.textContent = radar ? radar.level : "CLEAR";
+      els.statWind.textContent = `wind ${fmt(row.wind_dir_deg, 0)} deg / ${fmt(row.wind_speed_kmh, 1)} km/h`;
+      els.mapMeta.textContent = `after ${fmt(state.threshold, 1)}s: ${fmt(summary.closed, 1)}m closed, ${fmt(summary.fuel, 3)}% fuel`;
+      els.timelineMeta.textContent = `${state.index + 1} / ${state.rows.length}`;
+    }
+
+    function updateAttitude(row) {
+      const pitchOffset = clamp(row.pitch_deg * 2.1, -60, 60);
+      els.horizon.style.transform = `translate(-50%, calc(-50% + ${pitchOffset}px)) rotate(${fmt(-row.roll_deg, 2)}deg)`;
+      els.attitudeMeta.textContent = `HDG ${fmt(row.heading_deg, 1)} deg`;
+      els.pitchReadout.textContent = `${fmt(row.pitch_deg, 1)} deg`;
+      els.rollReadout.textContent = `${fmt(row.roll_deg, 1)} deg`;
+      els.gpsReadout.textContent = row.sensors?.gps_lost ? "LOST" : `${fmt(row.sensors?.gps, 1)}%`;
+    }
+
+    function updateSensors(row) {
+      const sensors = row.sensors || {};
+      const entries = [
+        ["GPS", sensors.gps],
+        ["INS", sensors.ins],
+        ["Compass", sensors.compass],
+        ["Camera", sensors.camera]
+      ];
+      els.sensorMeta.textContent = sensors.gps_lost ? "GPS degraded" : "nominal";
+      els.sensorList.innerHTML = entries.map(([name, value]) => {
+        const amount = clamp(Number(value) || 0, 0, 100);
+        const cls = amount < 45 ? "is-crit" : amount < 75 ? "is-low" : "";
+        return `
+          <div class="sensor-row ${cls}">
+            <span>${name}</span>
+            <div class="meter" role="progressbar" aria-label="${name}" aria-valuenow="${fmt(amount, 0)}" aria-valuemin="0" aria-valuemax="100">
+              <span style="width: ${amount}%"></span>
+            </div>
+            <span class="sensor-value">${fmt(amount, 1)}%</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setupCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(320, rect.width);
+      const height = Math.max(220, rect.height);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width, height };
+    }
+
+    function drawEmpty(canvas, text) {
+      const { ctx, width, height } = setupCanvas(canvas);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = css("--muted");
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = "14px Segoe UI, sans-serif";
+      ctx.fillText(text, width / 2, height / 2);
+    }
+
+    function routeBounds(rows) {
+      const xs = WAYPOINTS.map((wp) => wp.x);
+      const ys = WAYPOINTS.map((wp) => wp.y);
+      rows.forEach((row) => {
+        xs.push(row.position.x);
+        ys.push(row.position.y);
+      });
+      return {
+        minX: Math.min(...xs),
+        maxX: Math.max(...xs),
+        minY: Math.min(...ys),
+        maxY: Math.max(...ys)
+      };
+    }
+
+    function makeProjector(width, height, rows) {
+      const bounds = routeBounds(rows);
+      const pad = 34;
+      const spanX = Math.max(1, bounds.maxX - bounds.minX);
+      const spanY = Math.max(1, bounds.maxY - bounds.minY);
+      const scale = Math.min((width - pad * 2) / spanX, (height - pad * 2) / spanY);
+      const usedW = spanX * scale;
+      const usedH = spanY * scale;
+      const ox = (width - usedW) / 2;
+      const oy = (height - usedH) / 2;
+      return (x, y) => ({
+        x: ox + (x - bounds.minX) * scale,
+        y: height - (oy + (y - bounds.minY) * scale)
+      });
+    }
+
+    function drawGrid(ctx, width, height) {
+      ctx.strokeStyle = "rgba(238, 243, 232, 0.08)";
+      ctx.lineWidth = 1;
+      for (let x = 32; x < width; x += 48) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 28; y < height; y += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawPath(ctx, rows, project, color, width = 2) {
+      if (rows.length < 2) return;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineJoin = "round";
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      rows.forEach((row, idx) => {
+        const p = project(row.position.x, row.position.y);
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+    }
+
+    function drawMap() {
+      if (!state.rows.length) {
+        drawEmpty(els.mapCanvas, "No telemetry");
+        return;
+      }
+      const { ctx, width, height } = setupCanvas(els.mapCanvas);
+      const project = makeProjector(width, height, state.rows);
+      const row = currentRow();
+      const thresholdIdx = firstIndexAfterThreshold();
+      ctx.clearRect(0, 0, width, height);
+      drawGrid(ctx, width, height);
+
+      ctx.strokeStyle = css("--line-strong");
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      WAYPOINTS.concat(WAYPOINTS[0]).forEach((wp, idx) => {
+        const p = project(wp.x, wp.y);
+        if (idx === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      drawPath(ctx, state.rows.slice(0, thresholdIdx + 1), "rgba(238, 243, 232, 0.28)", 2);
+      drawPath(ctx, state.rows.slice(thresholdIdx), css("--green"), 3);
+
+      WAYPOINTS.forEach((wp) => {
+        const p = project(wp.x, wp.y);
+        ctx.fillStyle = css("--bg");
+        ctx.strokeStyle = css("--amber");
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = css("--ink");
+        ctx.font = "500 13px Segoe UI, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.fillText(wp.label, p.x, p.y - 11);
+      });
+
+      const p = project(row.position.x, row.position.y);
+      const hdg = row.heading_deg * Math.PI / 180;
+      ctx.fillStyle = row.radar_contact ? css("--red") : css("--green");
+      ctx.strokeStyle = css("--bg");
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(p.x + Math.sin(hdg) * 16, p.y - Math.cos(hdg) * 16);
+      ctx.lineTo(p.x + Math.sin(hdg + 2.45) * 10, p.y - Math.cos(hdg + 2.45) * 10);
+      ctx.lineTo(p.x + Math.sin(hdg - 2.45) * 10, p.y - Math.cos(hdg - 2.45) * 10);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fill();
+
+      ctx.fillStyle = css("--muted");
+      ctx.font = "12px Segoe UI, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(`x ${fmt(row.position.x, 1)}m`, 14, height - 34);
+      ctx.fillText(`y ${fmt(row.position.y, 1)}m`, 14, height - 17);
+
+      const wx = width - 92;
+      const wy = height - 48;
+      const windRad = (row.wind_dir_deg || 0) * Math.PI / 180;
+      ctx.strokeStyle = css("--cyan");
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.lineTo(wx + Math.sin(windRad) * 34, wy - Math.cos(windRad) * 34);
+      ctx.stroke();
+      ctx.fillStyle = css("--cyan");
+      ctx.beginPath();
+      ctx.arc(wx, wy, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = css("--muted");
+      ctx.textAlign = "right";
+      ctx.fillText("wind", width - 14, height - 17);
+    }
+
+    function yScale(values, top, bottom) {
+      let min = Math.min(...values.filter(Number.isFinite));
+      let max = Math.max(...values.filter(Number.isFinite));
+      if (!Number.isFinite(min) || !Number.isFinite(max)) {
+        min = 0;
+        max = 1;
+      }
+      if (Math.abs(max - min) < 0.001) {
+        min -= 1;
+        max += 1;
+      }
+      const pad = (max - min) * 0.1;
+      min -= pad;
+      max += pad;
+      return {
+        min,
+        max,
+        y: (value) => bottom - ((value - min) / (max - min)) * (bottom - top)
+      };
+    }
+
+    function drawSeriesLine(ctx, rows, xFor, yFor, color) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      rows.forEach((row, idx) => {
+        const x = xFor(row);
+        const y = yFor(row);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function drawSeries() {
+      if (!state.rows.length) {
+        drawEmpty(els.seriesCanvas, "No telemetry");
+        return;
+      }
+      const { ctx, width, height } = setupCanvas(els.seriesCanvas);
+      const rows = state.rows;
+      const row = currentRow();
+      const marginL = 64;
+      const marginR = 16;
+      const topPad = 18;
+      const chartGap = 18;
+      const chartH = (height - topPad * 2 - chartGap * 3) / 4;
+      const minT = rows[0].t;
+      const maxT = rows[rows.length - 1].t;
+      const spanT = Math.max(0.001, maxT - minT);
+      const xFor = (r) => marginL + ((r.t - minT) / spanT) * (width - marginL - marginR);
+      const currentX = xFor(row);
+      const thresholdX = marginL + ((state.threshold - minT) / spanT) * (width - marginL - marginR);
+      const series = [
+        { name: "Altitude", unit: "m", value: (r) => r.altitude_m, color: css("--cyan") },
+        { name: "Ground speed", unit: "km/h", value: (r) => r.ground_speed_kmh, color: css("--green") },
+        { name: "Fuel", unit: "%", value: (r) => r.fuel_fraction * 100, color: css("--amber") },
+        { name: "XTE", unit: "m", value: (r) => r.cross_track_error_m, color: css("--violet") }
+      ];
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.font = "12px Segoe UI, sans-serif";
+      ctx.textBaseline = "middle";
+
+      series.forEach((s, idx) => {
+        const top = topPad + idx * (chartH + chartGap);
+        const bottom = top + chartH;
+        const scale = yScale(rows.map(s.value), top + 8, bottom - 6);
+
+        ctx.strokeStyle = "rgba(238, 243, 232, 0.14)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(marginL, top, width - marginL - marginR, chartH);
+
+        ctx.fillStyle = css("--muted");
+        ctx.textAlign = "right";
+        ctx.fillText(s.name, marginL - 10, top + 12);
+        ctx.fillText(`${fmt(scale.max, 0)}`, marginL - 10, top + 30);
+        ctx.fillText(`${fmt(scale.min, 0)}`, marginL - 10, bottom - 10);
+
+        if (thresholdX >= marginL && thresholdX <= width - marginR) {
+          ctx.strokeStyle = "rgba(239, 194, 79, 0.42)";
+          ctx.beginPath();
+          ctx.moveTo(thresholdX, top);
+          ctx.lineTo(thresholdX, bottom);
+          ctx.stroke();
+        }
+
+        drawSeriesLine(ctx, rows, xFor, (r) => scale.y(s.value(r)), s.color);
+
+        ctx.strokeStyle = "rgba(238, 243, 232, 0.55)";
+        ctx.beginPath();
+        ctx.moveTo(currentX, top);
+        ctx.lineTo(currentX, bottom);
+        ctx.stroke();
+
+        const y = scale.y(s.value(row));
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(currentX, y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = css("--ink");
+        ctx.textAlign = "left";
+        const label = `${fmt(s.value(row), s.unit === "%" ? 2 : 1)} ${s.unit}`;
+        const labelX = Math.min(width - 88, currentX + 8);
+        ctx.fillText(label, labelX, clamp(y, top + 12, bottom - 12));
+      });
+
+      ctx.fillStyle = css("--muted");
+      ctx.textAlign = "left";
+      ctx.fillText(`${fmt(minT, 1)}s`, marginL, height - 10);
+      ctx.textAlign = "right";
+      ctx.fillText(`${fmt(maxT, 1)}s`, width - marginR, height - 10);
+    }
+
+    function stopPlayback() {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+      els.playButton.textContent = "Play";
+    }
+
+    function togglePlayback() {
+      if (state.timer) {
+        stopPlayback();
+        return;
+      }
+      els.playButton.textContent = "Pause";
+      state.timer = setInterval(() => {
+        if (!state.rows.length) return;
+        if (state.index >= state.rows.length - 1) {
+          state.index = firstIndexAfterThreshold();
+        } else {
+          state.index += 1;
+        }
+        updateAll();
+      }, 180);
+    }
+
+    async function tryAutoLoad() {
+      if (window.location.protocol === "file:") return false;
+      for (const src of AUTO_SOURCES) {
+        try {
+          const response = await fetch(src, { cache: "no-store" });
+          if (response.ok) {
+            loadText(await response.text(), src);
+            return true;
+          }
+        } catch (error) {
+          // Keep trying the next common telemetry filename.
+        }
+      }
+      return false;
+    }
+
+    els.fileInput.addEventListener("change", () => {
+      const file = els.fileInput.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => loadText(String(reader.result || ""), file.name);
+      reader.onerror = () => {
+        els.status.textContent = "Unable to read file";
+      };
+      reader.readAsText(file);
+    });
+
+    els.thresholdInput.addEventListener("input", () => {
+      state.threshold = Number(els.thresholdInput.value) || 0;
+      state.index = firstIndexAfterThreshold();
+      updateAll();
+    });
+
+    els.scrubber.addEventListener("input", () => {
+      stopPlayback();
+      state.index = Number(els.scrubber.value) || 0;
+      updateAll();
+    });
+
+    els.sampleButton.addEventListener("click", () => {
+      stopPlayback();
+      loadRows(makeDemoRows(), "demo telemetry");
+    });
+
+    els.playButton.addEventListener("click", togglePlayback);
+
+    window.addEventListener("resize", updateAll);
+
+    tryAutoLoad().then((loaded) => {
+      if (!loaded) {
+        loadRows(makeDemoRows(), "demo telemetry");
+      }
+    });
+  </script>
+</body>
+</html>

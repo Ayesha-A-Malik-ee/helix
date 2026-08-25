@@ -1,4 +1,14 @@
 from __future__ import annotations
+
+if __name__ == "__main__" and __package__ in (None, ""):
+    print(
+        "helix/simulator.py is an internal package module.\n"
+        "Run one of these from the repository root instead:\n"
+        "  python main.py\n"
+        "  python tools/run_dashboard.py"
+    )
+    raise SystemExit(0)
+
 from dataclasses import dataclass, field
 from typing import List, Optional
 import math
