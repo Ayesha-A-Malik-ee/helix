@@ -12,7 +12,7 @@ read, tested, and reused independently of any UI — as a CLI telemetry
 stream, a backend for a different frontend, or just a reference for the
 math.
 
-![Helix demo](helix.gif) 
+![Helix demo](helix.gif)
 
 ## License
 
@@ -49,6 +49,24 @@ python3 main.py --json telemetry.jsonl # also write one JSON object per line
 python3 main.py --quiet --json out.jsonl --ticks 1000   # headless data logging
 ```
 
+View telemetry visually:
+
+```bash
+python3 main.py --ticks 240 --dt 0.5 --rate 0 --seed 42 --quiet --json telemetry.jsonl
+python3 -m http.server 8765
+```
+
+Then open `http://localhost:8765/tools/telemetry_dashboard.html` in a browser,
+VS Code Simple Browser, or VS Code Live Preview. The dashboard auto-loads
+`telemetry.jsonl` when served from the repository root, and also accepts any
+JSONL telemetry file through its file picker. Its default analysis threshold is
+`t >= 10s`.
+
+In VS Code, use the Run and Debug configuration **Helix: Dashboard**. It
+generates `telemetry.jsonl`, serves the repository locally, and prints the
+dashboard URL. Avoid running `helix/simulator.py` directly; it is an internal
+package module used by `main.py` and the dashboard runner.
+
 Run the test suite:
 
 ```bash
@@ -65,6 +83,9 @@ python3 -m pytest tests/ -v
 helix-python/
 ├── main.py                 # CLI entry point: runs the sim, prints/exports telemetry
 ├── requirements.txt
+├── tools/
+│   ├── run_dashboard.py          # VS Code-friendly dashboard launcher
+│   └── telemetry_dashboard.html  # local visual telemetry analysis dashboard
 ├── helix/
 │   ├── kinematics.py        # heading control, attitude, position integration
 │   ├── wind.py               # wind triangle (ground speed, wind correction angle)
